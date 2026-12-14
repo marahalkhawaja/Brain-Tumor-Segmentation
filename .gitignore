@@ -1,0 +1,27 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+.venv/
+venv/
+env/
+
+# Jupyter
+.ipynb_checkpoints/
+
+# Dataset files (keep locally; do not upload to GitHub)
+data/processed/*.npz
+data/raw/
+
+# Model checkpoints and generated outputs
+models/*.pth
+models/*.pt
+results/*.png
+results/*.jpg
+results/*.csv
+
+# OS / IDE
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
