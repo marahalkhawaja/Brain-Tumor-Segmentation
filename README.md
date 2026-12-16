@@ -1,163 +1,148 @@
 # Brain Tumor Segmentation Using U-Net
 
-A 2D brain tumor segmentation project using a U-Net architecture and FLAIR MRI slices from the BraTS 2021 dataset.
+A deep-learning project for binary brain-tumor segmentation from brain MRI scans using a 2D U-Net architecture.
 
-## Project overview
+The project uses FLAIR MRI slices and their segmentation masks from the BraTS 2021 dataset. It includes data loading, model training, evaluation, and prediction visualization.
 
-The project aims to segment tumor regions in brain MRI images. It uses:
+## Results
 
-- **Input modality:** FLAIR MRI.
-- **Model:** 2D U-Net.
-- **Input size:** `128 × 128`.
-- **Task:** Binary segmentation (tumor vs. background).
-- **Framework:** PyTorch.
+The pretrained model was evaluated on the test set. Evaluation was performed on test slices containing tumor pixels.
 
-The original experiment used 30 patient folders from BraTS 2021. Only the FLAIR images and segmentation masks were used.
+| Metric                       |  Score |
+| ---------------------------- | -----: |
+| Test slices containing tumor |    308 |
+| Mean Dice Score              | 0.6761 |
+| Mean IoU Score               | 0.6079 |
 
-## Repository structure
+### Prediction Visualization
+
+The figure below shows an example test slice, its ground-truth mask, the model prediction, and the prediction overlay.
+
+![U-Net brain tumor segmentation prediction](results/prediction_visualization.png)
+
+## Project Structure
 
 ```text
 Brain-Tumor-Segmentation/
 ├── data/
-│   └── processed/          # Local NPZ datasets; not uploaded to GitHub
-|
+│   └── processed/
+│       ├── train.npz
+│       ├── val.npz
+│       └── test.npz
+├── models/
+│   └── unet_checkpoint.pth
+├── results/
+│   ├── evaluation_results.txt
+│   └── prediction_visualization.png
 ├── src/
+│   ├── __init__.py
 │   ├── dataset.py
 │   ├── model.py
 │   ├── losses.py
+│   ├── preprocessing.py
 │   ├── train.py
 │   ├── evaluate.py
 │   └── visualization.py
-├── models/                 # Local model checkpoints; not uploaded
-├── results/                # Generated results; not uploaded
 ├── requirements.txt
 ├── .gitignore
 └── README.md
 ```
 
-## Dataset
+> The processed dataset files are not included in this repository. Place `train.npz`, `val.npz`, and `test.npz` inside `data/processed/` before running the training or evaluation scripts.
 
-The processed dataset is stored locally in three `.npz` files:
+## Requirements
 
-| File        | Number of samples |
-| ----------- | ----------------: |
-| `train.npz` |             2,897 |
-| `val.npz`   |               562 |
-| `test.npz`  |               665 |
+- Python
+- PyTorch
+- NumPy
+- Matplotlib
+- scikit-learn (if required by the installed project dependencies)
 
-Each file contains two arrays:
+Install the project dependencies:
 
-- `images`: preprocessed FLAIR image slices.
-- `masks`: corresponding binary tumor masks.
+```bash
+pip install -r requirements.txt
+```
 
-The arrays are prepared for `128 × 128` model inputs. The dataset files are intentionally excluded from this repository because of their size.
+## Usage
 
-### Prepare the data locally
+Run commands from the project root directory.
 
-Create this directory structure:
+### 1. Evaluate the pretrained model
+
+The evaluation script uses `models/best_model.pth` when it exists. Otherwise, it falls back to `models/unet_checkpoint.pth`.
+
+```bash
+python -m src.evaluate
+```
+
+The evaluation reports the mean Dice Score and mean IoU Score for test slices containing tumor pixels. Results are saved to:
 
 ```text
-data/
-└── processed/
-    ├── train.npz
-    ├── val.npz
-    └── test.npz
+results/evaluation_results.txt
 ```
 
-Place the three processed files in `data/processed/`. Do not add them to Git.
-
-## Setup
-
-Python 3.10 or newer is recommended.
-
-Create and activate a virtual environment (optional but recommended):
+### 2. Visualize a prediction
 
 ```bash
-py -m venv venv
-venv\Scripts\activate
+python -m src.visualization
 ```
 
-Install dependencies:
+If no sample index is specified, the script randomly selects a test slice containing tumor. The visualization is saved to:
+
+```text
+results/prediction_visualization.png
+```
+
+Each visualization contains:
+
+1. Original MRI (FLAIR)
+2. Ground Truth
+3. Predicted Mask
+4. Prediction Overlay
+
+### 3. Train the model
+
+Make sure the processed training and validation datasets are available in `data/processed/`, then run:
 
 ```bash
-py -m pip install -r requirements.txt
+python -m src.train
 ```
 
-Run commands from the repository root directory.
-
-## Quick checks
-
-Check that the dataset can be loaded:
-
-```bash
-py -m src.dataset
-```
-
-Check the U-Net model:
-
-```bash
-py -m src.model
-```
-
-Check the loss functions:
-
-```bash
-py -m src.losses
-```
-
-## Training
-
-To start a new training run:
-
-```bash
-py -m src.train
-```
-
-The training script is configured for 10 epochs, a batch size of 16, and a learning rate of `0.001`. It saves the best checkpoint to:
+Training starts with a newly initialized U-Net and saves the best model to:
 
 ```text
 models/best_model.pth
 ```
 
-**Note:** Running this command starts a new training run. It does not automatically reproduce the original experiment's checkpoint.
+The original pretrained checkpoint, `models/unet_checkpoint.pth`, is kept separately.
 
-## Evaluation
+## Dataset and Preprocessing
 
-After a compatible checkpoint is available at `models/best_model.pth`, run:
+The project was developed using the BraTS 2021 brain MRI dataset. The experiment used:
 
-```bash
-py -m src.evaluate
-```
+- FLAIR modality for input images.
+- Segmentation masks converted to binary tumor masks.
+- 2D slices resized to `128 × 128`.
+- Patient-level separation into training, validation, and test sets.
 
-The evaluation script reports Dice and IoU metrics on the test set.
+The processed `.npz` files are required to run the scripts but are not distributed in this repository.
 
-## Visualization
+## Model
 
-After placing a compatible checkpoint at `models/best_model.pth`, run:
+The project uses a 2D U-Net with:
 
-```bash
-py -m src.visualization
-```
+- Encoder and decoder paths.
+- Skip connections.
+- Double convolution blocks with ReLU activations.
+- A single-channel output for binary segmentation.
 
-The visualization script displays an MRI slice, its ground-truth mask, the predicted mask, and an overlay. It saves the visualization under `results/`.
+## Notes
 
-## Original experiment results
+- The reported metrics correspond to the included pretrained checkpoint and the test split used in the original experiment.
+- Training a new model may produce different evaluation metrics.
+- The evaluation and visualization scripts automatically prefer `models/best_model.pth` when it is available; otherwise, they use `models/unet_checkpoint.pth`.
 
-The following values are from the original notebook experiment. They have **not** been re-generated by running the organized scripts in this repository:
+## Repository
 
-| Metric                                       | Original result |
-| -------------------------------------------- | --------------: |
-| Best epoch                                   |              10 |
-| Best validation loss                         |        0.180060 |
-| Test Dice                                    |          0.6761 |
-| Test IoU                                     |          0.6079 |
-| Test slices containing tumor in ground truth |             308 |
-
-Results can vary if the model is trained again, depending on initialization, data order, and runtime conditions.
-
-## Important notes
-
-- The processed `.npz` files are required to run the dataset, training, and evaluation scripts.
-- The dataset and model checkpoint files are kept locally and excluded from GitHub.
-- The original checkpoint is not included in this repository unless it is added separately.
-- The notebook is retained as the record of the original experiment; the `src/` directory contains the organized Python implementation.
+[Brain Tumor Segmentation on GitHub](https://github.com/marahalkhawaja/Brain-Tumor-Segmentation)

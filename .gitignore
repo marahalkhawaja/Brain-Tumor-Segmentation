@@ -13,11 +13,11 @@ env/
 data/processed/*.npz
 data/raw/
 
-# Model checkpoints and generated outputs
-models/*.pth
+# Model checkpoints
+models/best_model.pth
 models/*.pt
-results/*.png
-results/*.jpg
+
+# Generated outputs
 results/*.csv
 
 # OS / IDE

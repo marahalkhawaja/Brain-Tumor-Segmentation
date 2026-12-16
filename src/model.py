@@ -1,97 +1,70 @@
-"""U-Net model for brain tumor segmentation."""
-
 import torch
 import torch.nn as nn
 
 
 class DoubleConv(nn.Module):
-    """Two convolution layers, each followed by ReLU."""
-
     def __init__(self, in_channels, out_channels):
         super().__init__()
 
-        self.block = nn.Sequential(
+        self.conv = nn.Sequential(
             nn.Conv2d(in_channels, out_channels, kernel_size=3, padding=1),
             nn.ReLU(inplace=True),
             nn.Conv2d(out_channels, out_channels, kernel_size=3, padding=1),
-            nn.ReLU(inplace=True),
+            nn.ReLU(inplace=True)
         )
 
     def forward(self, x):
-        return self.block(x)
+        return self.conv(x)
 
 
 class UNet(nn.Module):
-    """U-Net with one input channel and one output channel."""
-
     def __init__(self):
         super().__init__()
 
+        self.pool = nn.MaxPool2d(kernel_size=2, stride=2)
+
         # Encoder
-        self.encoder1 = DoubleConv(1, 32)
-        self.pool1 = nn.MaxPool2d(kernel_size=2)
-
-        self.encoder2 = DoubleConv(32, 64)
-        self.pool2 = nn.MaxPool2d(kernel_size=2)
-
-        self.encoder3 = DoubleConv(64, 128)
-        self.pool3 = nn.MaxPool2d(kernel_size=2)
+        self.down1 = DoubleConv(1, 32)
+        self.down2 = DoubleConv(32, 64)
+        self.down3 = DoubleConv(64, 128)
 
         # Bottleneck
         self.bottleneck = DoubleConv(128, 256)
 
         # Decoder
-        self.upconv3 = nn.ConvTranspose2d(
-            256, 128, kernel_size=2, stride=2
-        )
-        self.decoder3 = DoubleConv(256, 128)
+        self.up3 = nn.ConvTranspose2d(256, 128, kernel_size=2, stride=2)
+        self.conv3 = DoubleConv(256, 128)
 
-        self.upconv2 = nn.ConvTranspose2d(
-            128, 64, kernel_size=2, stride=2
-        )
-        self.decoder2 = DoubleConv(128, 64)
+        self.up2 = nn.ConvTranspose2d(128, 64, kernel_size=2, stride=2)
+        self.conv2 = DoubleConv(128, 64)
 
-        self.upconv1 = nn.ConvTranspose2d(
-            64, 32, kernel_size=2, stride=2
-        )
-        self.decoder1 = DoubleConv(64, 32)
+        self.up1 = nn.ConvTranspose2d(64, 32, kernel_size=2, stride=2)
+        self.conv1 = DoubleConv(64, 32)
 
         # Output
-        self.output = nn.Conv2d(32, 1, kernel_size=1)
+        self.out = nn.Conv2d(32, 1, kernel_size=1)
 
     def forward(self, x):
+
         # Encoder
-        enc1 = self.encoder1(x)
-        enc2 = self.encoder2(self.pool1(enc1))
-        enc3 = self.encoder3(self.pool2(enc2))
+        d1 = self.down1(x)
+        d2 = self.down2(self.pool(d1))
+        d3 = self.down3(self.pool(d2))
 
         # Bottleneck
-        bottleneck = self.bottleneck(self.pool3(enc3))
+        b = self.bottleneck(self.pool(d3))
 
-        # Decoder + skip connections
-        dec3 = self.upconv3(bottleneck)
-        dec3 = torch.cat((dec3, enc3), dim=1)
-        dec3 = self.decoder3(dec3)
+        # Decoder
+        u3 = self.up3(b)
+        u3 = torch.cat([u3, d3], dim=1)
+        u3 = self.conv3(u3)
 
-        dec2 = self.upconv2(dec3)
-        dec2 = torch.cat((dec2, enc2), dim=1)
-        dec2 = self.decoder2(dec2)
+        u2 = self.up2(u3)
+        u2 = torch.cat([u2, d2], dim=1)
+        u2 = self.conv2(u2)
 
-        dec1 = self.upconv1(dec2)
-        dec1 = torch.cat((dec1, enc1), dim=1)
-        dec1 = self.decoder1(dec1)
+        u1 = self.up1(u2)
+        u1 = torch.cat([u1, d1], dim=1)
+        u1 = self.conv1(u1)
 
-        return self.output(dec1)
-
-
-if __name__ == "__main__":
-    model = UNet()
-    sample = torch.randn(1, 1, 128, 128)
-
-    with torch.no_grad():
-        prediction = model(sample)
-
-    print("U-Net model loaded successfully.")
-    print(f"Input shape:  {sample.shape}")
-    print(f"Output shape: {prediction.shape}")
-    print(f"Parameters:   {sum(p.numel() for p in model.parameters()):,}")
+        return self.out(u1)

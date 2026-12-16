@@ -24,16 +24,32 @@ def load_checkpoint(model, checkpoint_path, device):
     model.load_state_dict(state_dict)
     return checkpoint
 
+def get_checkpoint_path(checkpoint_path=None):
+    """Select the newest available trained model."""
+
+    if checkpoint_path is not None:
+        return Path(checkpoint_path)
+
+    best_model = Path("models/best_model.pth")
+    original_model = Path("models/unet_checkpoint.pth")
+
+    if best_model.is_file():
+        return best_model
+
+    if original_model.is_file():
+        return original_model
+
+    raise FileNotFoundError("No trained model checkpoint was found.")
 
 def evaluate_model(
-    checkpoint_path="models/best_model.pth",
+    checkpoint_path=None,
     data_dir="data/processed",
     batch_size=16,
     threshold=0.5,
 ):
     """Calculate mean Dice and IoU on test slices containing tumor pixels."""
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-    checkpoint_path = Path(checkpoint_path)
+    checkpoint_path = get_checkpoint_path(checkpoint_path)
 
     if not checkpoint_path.is_file():
         raise FileNotFoundError(
@@ -89,6 +105,23 @@ def evaluate_model(
     mean_dice = sum(dice_scores) / len(dice_scores)
     mean_iou = sum(iou_scores) / len(iou_scores)
 
+        # Save evaluation results
+    results_dir = Path("results")
+    results_dir.mkdir(parents=True, exist_ok=True)
+
+    results_path = results_dir / "evaluation_results.txt"
+
+    with open(results_path, "w", encoding="utf-8") as file:
+        file.write("Brain Tumor Segmentation - Evaluation Results\n")
+        file.write("=" * 50 + "\n")
+        file.write(f"Checkpoint: {checkpoint_path}\n")
+        file.write(f"Threshold: {threshold}\n")
+        file.write(f"Test slices containing tumor: {len(dice_scores)}\n")
+        file.write(f"Mean Dice Score: {mean_dice:.4f}\n")
+        file.write(f"Mean IoU Score: {mean_iou:.4f}\n")
+
+    print(f"Results saved to: {results_path}")
+    
     print("Evaluation completed.")
     print(f"Test slices containing tumor: {len(dice_scores)}")
     print(f"Mean Dice Score: {mean_dice:.4f}")

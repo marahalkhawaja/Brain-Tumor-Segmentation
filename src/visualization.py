@@ -4,14 +4,14 @@ from pathlib import Path
 
 import matplotlib.pyplot as plt
 import torch
+import random
 
 from src.dataset import create_dataloaders
 from src.model import UNet
-from src.evaluate import load_checkpoint
-
+from src.evaluate import load_checkpoint, get_checkpoint_path
 
 def visualize_test_sample(
-    checkpoint_path="models/best_model.pth",
+    checkpoint_path=None,
     data_dir="data/processed",
     sample_index=None,
     threshold=0.5,
@@ -21,10 +21,10 @@ def visualize_test_sample(
     Display one test image in four panels:
     MRI, ground truth, predicted mask, and prediction overlay.
 
-    If sample_index is None, the first test slice containing tumor is used.
+    If sample_index is None, a random test slice containing tumor is selected.
     """
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-    checkpoint_path = Path(checkpoint_path)
+    checkpoint_path = get_checkpoint_path(checkpoint_path)
 
     if not checkpoint_path.is_file():
         raise FileNotFoundError(
@@ -43,14 +43,16 @@ def visualize_test_sample(
     test_dataset = test_loader.dataset
 
     if sample_index is None:
-        sample_index = next(
-            (
-                index
-                for index in range(len(test_dataset))
-                if test_dataset[index][1].sum().item() > 0
-            ),
-            None,
-        )
+     tumor_indices = [
+        index
+        for index in range(len(test_dataset))
+         if test_dataset[index][1].sum().item() > 0
+        ]
+
+     if not tumor_indices:
+           raise RuntimeError("No test samples containing tumor were found.")
+
+     sample_index = random.choice(tumor_indices)
 
     if sample_index is None:
         raise RuntimeError("No test samples containing tumor were found.")
@@ -102,6 +104,6 @@ def visualize_test_sample(
 
 if __name__ == "__main__":
     visualize_test_sample(
-        checkpoint_path="models/best_model.pth",
+        checkpoint_path="models/unet_checkpoint.pth",
         save_path="results/prediction_visualization.png",
     )

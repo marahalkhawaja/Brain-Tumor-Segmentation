@@ -1,0 +1,7 @@
+Brain Tumor Segmentation - Evaluation Results
+==================================================
+Checkpoint: models\unet_checkpoint.pth
+Threshold: 0.5
+Test slices containing tumor: 308
+Mean Dice Score: 0.6761
+Mean IoU Score: 0.6079
