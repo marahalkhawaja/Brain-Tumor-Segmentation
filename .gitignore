@@ -15,7 +15,7 @@ data/raw/
 
 # Model checkpoints
 models/best_model.pth
-models/*.pt
+
 
 # Generated outputs
 results/*.csv
